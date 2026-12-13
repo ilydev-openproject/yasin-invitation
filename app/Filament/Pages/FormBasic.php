@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use Filament\Actions\Action;
 use Filament\Forms;
 use App\Models\Family;
 use Filament\Forms\Components\Repeater;
@@ -34,8 +35,23 @@ class FormBasic extends Page implements HasForms
     use InteractsWithForms;
 
     protected static ?string $navigationIcon = 'heroicon-o-document-text';
+    protected static ?int $navigationSort = 1;
     protected static string $view = 'filament.pages.form-basic';
     protected static ?string $title = 'Detail Invitation';
+
+    protected function getHeaderActions(): array
+    {
+        $slug = Auth::user()?->invitation?->slug;
+
+        return [
+            Action::make('preview')
+                ->label('Lihat Undangan')
+                ->icon('heroicon-o-arrow-top-right-on-square')
+                ->color('gray')
+                ->visible(fn (): bool => filled($slug))
+                ->url(fn (): string => route('invitation.show', ['slug' => $slug]), shouldOpenInNewTab: true),
+        ];
+    }
 
     public ?array $data = [];
     public function mount(): void
@@ -342,17 +358,17 @@ class FormBasic extends Page implements HasForms
             [
                 'slug' => $data['slug'],
                 'groom_nickname' => $data['groom_nickname'],
-                'groom_title' => $data['groom_title'],
+                'groom_title' => $data['groom_title'] ?? null,
                 'bride_nickname' => $data['bride_nickname'],
-                'bride_title' => $data['bride_title'],
+                'bride_title' => $data['bride_title'] ?? null,
                 'groom_name' => $data['groom_name'],
                 'groom_child_order' => $data['groom_child_order'],
-                'groom_ig_username' => $data['groom_ig_username'],
-                'groom_link' => $data['groom_link'],
+                'groom_ig_username' => $data['groom_ig_username'] ?? null,
+                'groom_link' => $data['groom_link'] ?? null,
                 'bride_name' => $data['bride_name'],
                 'bride_child_order' => $data['bride_child_order'],
-                'bride_ig_username' => $data['bride_ig_username'],
-                'bride_link' => $data['bride_link'],
+                'bride_ig_username' => $data['bride_ig_username'] ?? null,
+                'bride_link' => $data['bride_link'] ?? null,
                 'event_date' => $data['event_date'],
             ]
         );

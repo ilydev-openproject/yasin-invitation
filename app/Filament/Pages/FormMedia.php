@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use Filament\Actions\Action;
 use Filament\Forms\Form;
 use Filament\Pages\Page;
 use App\Models\Invitation;
@@ -17,9 +18,25 @@ use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 
 class FormMedia extends Page
 {
-    protected static ?string $navigationIcon = 'heroicon-o-document-text';
+    protected static ?string $navigationIcon = 'heroicon-o-photo';
+    protected static ?int $navigationSort = 2;
+    protected static ?string $title = 'Upload Foto';
 
     protected static string $view = 'filament.pages.form-media';
+
+    protected function getHeaderActions(): array
+    {
+        $slug = Auth::user()?->invitation?->slug;
+
+        return [
+            Action::make('preview')
+                ->label('Lihat Undangan')
+                ->icon('heroicon-o-arrow-top-right-on-square')
+                ->color('gray')
+                ->visible(fn (): bool => filled($slug))
+                ->url(fn (): string => route('invitation.show', ['slug' => $slug]), shouldOpenInNewTab: true),
+        ];
+    }
 
 
     public ?array $data = [];
@@ -33,24 +50,16 @@ class FormMedia extends Page
         $invitation = $user->invitation;
 
         if (!$invitation) {
-            Log::warning('No invitation found for user', ['user_id' => $user->id]);
+            Notification::make()
+                ->title('Lengkapi Detail Invitation dulu')
+                ->body('Silakan isi dan simpan Detail Invitation sebelum mengupload foto.')
+                ->warning()
+                ->send();
             $this->form->fill();
             return;
         }
 
-        $media = $invitation->getMedia('hero');
-        $mediaUuids = $media->pluck('uuid')->toArray();
-
-        Log::info('Mounting FormBasic', [
-            'user_id' => $user->id,
-            'invitation_id' => $invitation->id,
-            'media_count' => count($media),
-            'media_uuids' => $mediaUuids,
-        ]);
-
-        $this->form->fill([
-            'foto' => $mediaUuids,
-        ]);
+        $this->form->fill();
     }
 
     public function form(Form $form): Form
@@ -149,39 +158,28 @@ class FormMedia extends Page
     public function submit(): void
     {
         $user = Auth::user();
-        $data = $this->form->getState();
+        $invitation = $user->invitation;
 
-        Log::info('Submitting FormBasic', [
-            'user_id' => $user->id,
-            'form_data' => $data,
-        ]);
+        if (!$invitation) {
+            Notification::make()
+                ->title('Gagal menyimpan foto')
+                ->body('Silakan isi dan simpan Detail Invitation terlebih dahulu.')
+                ->danger()
+                ->send();
+            return;
+        }
 
-        // Simpan data invitation
-        $invitation = $user->invitation()->updateOrCreate(
-            ['user_id' => $user->id],
-        );
+        $this->form->getState();
 
         // Simpan media
         $this->form->model($invitation)->saveRelationships();
 
-        // Verifikasi media setelah simpan
-        $media = $invitation->getMedia('hero');
-        Log::info('Media saved', [
-            'invitation_id' => $invitation->id,
-            'media_count' => count($media),
-            'media_uuids' => $media->pluck('uuid')->toArray(),
-        ]);
-
         Notification::make()
             ->title('Berhasil!')
-            ->body('Data berhasil disimpan.')
+            ->body('Foto berhasil disimpan.')
             ->success()
             ->send();
 
-        // Refresh form
-        $this->form->fill([
-            'slug' => $invitation->slug,
-            'foto' => $media->pluck('uuid')->toArray(),
-        ]);
+        $this->form->fill();
     }
 }

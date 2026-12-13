@@ -1,1 +1,1 @@
-<livewire:comment-form />
+<livewire:comment-form :invitation-id="$invitation->id ?? null" />

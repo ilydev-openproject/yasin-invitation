@@ -23,19 +23,23 @@ class Invitation extends Model implements HasMedia
 
     public function registerMediaCollections(): void
     {
+        $this->addMediaCollection('cover_image')
+            ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/gif', 'image/webp'])
+            ->singleFile();
+
         $this->addMediaCollection('hero')
-            ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/gif']);
+            ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/gif', 'image/webp']);
 
         $this->addMediaCollection('bride_image')
-            ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/gif'])
+            ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/gif', 'image/webp'])
             ->singleFile();
 
         $this->addMediaCollection('groom_image')
-            ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/gif'])
+            ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/gif', 'image/webp'])
             ->singleFile();
 
         $this->addMediaCollection('foto_gallery')
-            ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/gif']);
+            ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/gif', 'image/webp']);
     }
 
     public function family()

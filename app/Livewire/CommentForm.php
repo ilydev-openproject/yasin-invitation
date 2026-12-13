@@ -7,15 +7,29 @@ use Illuminate\Support\Facades\Validator;
 
 class CommentForm extends Component
 {
+    public ?int $invitationId = null;
     public $name;
     public $message;
     public $attendance;
 
     public $comments = [];
 
-    public function mount()
+    public function mount(?int $invitationId = null)
     {
-        $this->comments = Comment::latest()->get();
+        $this->invitationId = $invitationId;
+        $this->loadComments();
+    }
+
+    protected function loadComments(): void
+    {
+        $this->comments = Comment::query()
+            ->when(
+                $this->invitationId,
+                fn ($query) => $query->where('invitation_id', $this->invitationId),
+                fn ($query) => $query->whereNull('invitation_id')
+            )
+            ->latest()
+            ->get();
     }
 
     public function submit()
@@ -31,13 +45,14 @@ class CommentForm extends Component
         ])->validate();
 
         Comment::create([
+            'invitation_id' => $this->invitationId,
             'name' => $validated['name'],
             'ucapan' => $validated['message'],
             'kehadiran' => $validated['attendance'],
         ]);
 
         $this->reset(['name', 'message', 'attendance']);
-        $this->comments = Comment::latest()->get();
+        $this->loadComments();
     }
 
     public function render()

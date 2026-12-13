@@ -28,15 +28,30 @@ class GuestResource extends Resource
 {
     protected static ?string $model = Guest::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static ?string $navigationIcon = 'heroicon-o-users';
+    protected static ?int $navigationSort = 3;
     protected static ?string $navigationLabel = 'Tamu Undangan';
+
+    public static function getEloquentQuery(): Builder
+    {
+        $invitationId = Auth::user()?->invitation?->id;
+
+        return parent::getEloquentQuery()
+            ->when(
+                $invitationId,
+                fn (Builder $query) => $query->where('invitation_id', $invitationId),
+                fn (Builder $query) => $query->whereRaw('1 = 0')
+            )
+            ->with(['invitation.family']);
+    }
 
     public static function form(Form $form): Form
     {
         return $form
             ->schema([
                 Hidden::make('invitation_id')
-                    ->default(Auth::user()?->invitation?->id),
+                    ->default(fn () => Auth::user()?->invitation?->id)
+                    ->required(),
                 TextInput::make('guests_name')
                     ->label('Nama Tamu')
                     ->required()
@@ -51,16 +66,24 @@ class GuestResource extends Resource
                     ]),
                 TextInput::make('wa')
                     ->label('Nomor Whatsapp')
-                    ->placeholder('+628xxxxxxxxxx')
+                    ->placeholder('08xxxxxxxxxx / 628xxxxxxxxxx')
                     // This makes the field update visually when the user types or blurs
                     ->live(onBlur: true)
                     ->afterStateUpdated(function (?string $state, Set $set) {
-                        // Remove spaces and hyphens from the state for visual update
-                        $cleanedState = str_replace([' ', '-'], '', $state);
+                        $cleanedState = preg_replace('/[^0-9]/', '', (string) $state);
+                        if (str_starts_with($cleanedState, '0')) {
+                            $cleanedState = '62' . substr($cleanedState, 1);
+                        }
                         $set('wa', $cleanedState);
                     })
                     // This ensures the value saved to the database is always clean
-                    ->dehydrateStateUsing(fn(?string $state): ?string => str_replace([' ', '-'], '', $state))
+                    ->dehydrateStateUsing(function (?string $state): ?string {
+                        $cleanedState = preg_replace('/[^0-9]/', '', (string) $state);
+                        if (str_starts_with($cleanedState, '0')) {
+                            $cleanedState = '62' . substr($cleanedState, 1);
+                        }
+                        return $cleanedState;
+                    })
                     ->required(),
                 Select::make('role')
                     ->label('Role Tamu')
@@ -107,16 +130,30 @@ class GuestResource extends Resource
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),
+                Action::make('bukaUndangan')
+                    ->label('Buka Link')
+                    ->color('gray')
+                    ->icon('heroicon-o-link')
+                    ->visible(fn ($record): bool => filled($record->invitation?->slug))
+                    ->url(fn ($record): string => route('invitation.show.withGuest', [
+                        'slug' => $record->invitation->slug,
+                        'guest' => $record->slug,
+                    ]))
+                    ->openUrlInNewTab(),
                 Action::make('kirimWa')
                     ->label('Kirim WA')
                     ->color('success')
                     ->icon('heroicon-o-paper-airplane')
+                    ->visible(fn ($record): bool => filled($record->invitation?->slug))
                     ->url(function ($record) {
                         $inv = $record->invitation;
                         $role = $record->role;
                         $tamu = $record->guests_name;
                         $slug = $record->slug;
-                        $linkUndangan = "https://sesarengan.my.id/rika-ilyas/kepada/{$slug}";
+                        $linkUndangan = route('invitation.show.withGuest', [
+                            'slug' => $inv->slug,
+                            'guest' => $slug,
+                        ]);
 
                         $bride = $inv->bride_name ?? 'Mempelai Wanita';
                         $groom = $inv->groom_name ?? 'Mempelai Pria';
@@ -195,10 +232,6 @@ EOT;
                     Tables\Actions\DeleteBulkAction::make(),
                 ]),
             ]);
-    }
-    protected function getTableQuery(): Builder
-    {
-        return Family::query()->with(['invitation.families']);
     }
 
     public static function getRelations(): array

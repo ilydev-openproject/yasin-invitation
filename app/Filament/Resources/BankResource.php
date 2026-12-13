@@ -21,7 +21,10 @@ class BankResource extends Resource
 {
     protected static ?string $model = Bank::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static ?string $navigationIcon = 'heroicon-o-building-library';
+    protected static ?string $navigationGroup = 'Pengaturan';
+    protected static ?int $navigationSort = 10;
+    protected static ?string $navigationLabel = 'Daftar Bank';
 
     public static function form(Form $form): Form
     {

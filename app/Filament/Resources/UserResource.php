@@ -20,7 +20,10 @@ class UserResource extends Resource
 {
     protected static ?string $model = User::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static ?string $navigationIcon = 'heroicon-o-user-group';
+    protected static ?string $navigationGroup = 'Pengaturan';
+    protected static ?int $navigationSort = 11;
+    protected static ?string $navigationLabel = 'Manajemen User';
 
     public static function form(Form $form): Form
     {
@@ -39,11 +42,12 @@ class UserResource extends Resource
 
                 Forms\Components\TextInput::make('password')
                     ->password()
-                    ->required()
-                    ->maxLength(8)
+                    ->minLength(6)
+                    ->maxLength(255)
                     ->revealable()
-                    ->dehydrateStateUsing(fn($state) => bcrypt($state))
-                    ->required(fn($record) => !optional($record)->exists),
+                    ->dehydrateStateUsing(fn (?string $state) => filled($state) ? bcrypt($state) : null)
+                    ->dehydrated(fn (?string $state): bool => filled($state))
+                    ->required(fn (string $operation): bool => $operation === 'create'),
             ]);
     }
 
